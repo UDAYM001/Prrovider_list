@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claim Templates Search & Export</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      min-height: 100vh;
+      background-color: #ffffff;
+      font-family: 'Lato', sans-serif;
+    }
+    .search-box {
+      width: fit-content;
+      height: fit-content;
+      position: absolute;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+    }
+    .input-search {
+      height: 50px;
+      width: 50px;
+      border: none;
+      padding: 10px;
+      font-size: 18px;
+      letter-spacing: 2px;
+      outline: none;
+      border-radius: 25px;
+      transition: all .5s ease-in-out;
+      background-color: #22a6b3;
+      padding-right: 40px;
+      color: #00000077;
+    }
+    .input-search::placeholder {
+      color: rgba(36, 36, 36, 0.7);
+      font-size: 18px;
+      letter-spacing: 2px;
+      font-weight: 100;
+    }
+    .btn-search {
+      width: 50px;
+      height: 50px;
+      border: none;
+      font-size: 20px;
+      font-weight: bold;
+      outline: none;
+      cursor: pointer;
+      border-radius: 50%;
+      position: absolute;
+      right: 0;
+      color: #0e0e0e;
+      background-color: transparent;
+    }
+    .btn-search:focus ~ .input-search,
+    .input-search:focus {
+      width: 300px;
+      border-radius: 0;
+      background-color: transparent;
+      border-bottom: 1px solid #22a6b3;
+      color: #000;
+      transition: all 500ms cubic-bezier(0, 0.110, 0.35, 2);
+    }
+    .search-dropdown {
+      position: absolute;
+      top: 55px;
+      left: 0;
+      width: 300px;
+      background: #fff;
+      border: 1px solid #22a6b3;
+      border-radius: 0 0 10px 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      z-index: 100;
+      display: none;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+    .search-dropdown.active { display: block; }
+    .search-dropdown-item {
+      padding: 10px 18px;
+      cursor: pointer;
+      font-size: 1rem;
+      color: #222;
+    }
+    .search-dropdown-item:hover, .search-dropdown-item.selected {
+      background: #22a6b3;
+      color: #080808;
+    }
+    .claim-container {
+    margin: 150px auto 0;
+    max-width: 550px;
+    padding: 30px 20px;
+    border: none;
+    border-radius: 30px;
+    background: #fff;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+    .claim-title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 24px;
+      text-align: center;
+      color: #333;
+      white-space: pre-line;
+    }
+    .claim-note {
+      font-size: 1rem;
+      color: #b23c17;
+      margin-bottom: 18px;
+      text-align: center;
+      white-space: pre-line;
+    }
+    .claim-form {
+      width: 90%;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .claim-row {
+      display: flex;
+      align-items: center;
+      background: #f7f7f7;
+      border-radius: 16px;
+      padding: 0 0 0 20px;
+      height: 50px;
+      font-size: 1rem;
+      margin: 0;
+      margin-bottom: 0;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none; /* Firefox */
+      -ms-overflow-style: none;  /* IE and Edge */
+    }
+
+    .claim-row::-webkit-scrollbar {
+      display: none; /* Chrome, Safari, Opera */
+    }
+
+    .claim-label {
+      min-width: 180px;
+      font-weight: 600;
+      color: #444;
+      margin-right: 0;
+      letter-spacing: 0.5px;
+      font-size: 0.95rem;
+    }
+    .claim-input, .claim-select {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 0.95rem;
+      color: #555555;
+      padding-left: 10px;
+      font-family: inherit;
+      background: #f7f7f7;
+      height: 100%;
+    }
+    .claim-input::placeholder {
+      color: #aaaaaa;
+      font-weight: 400;
+      letter-spacing: 0.5px;
+    }
+    .claim-select {
+      width: 110px;
+      min-width: 90px;
+      background: #f7f7f7;
+      border-radius: 8px;
+      margin-right: 0;
+    }
+    .toggle-switch-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      margin-left: 10px;
+      outline: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      height: 100%;
+    }
+    .toggle-switch {
+      position: relative;
+      width: 50px;
+      height: 24px;
+      background-color: #ccc;
+      border-radius: 12px;
+      transition: background-color 0.3s;
+      outline: none;
+      display: inline-block;
+    }
+    .toggle-switch:after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background-color: white;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.3s;
+    }
+    .toggle-on {
+      background-color: #22a6b3;
+    }
+    .toggle-on:after {
+      transform: translateX(26px);
+    }
+    .toggle-switch-btn:focus .toggle-switch {
+      box-shadow: 0 0 0 2px #22a6b3;
+    }
+    .button-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      padding: 0 20px;
+      justify-content: center;
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .btn-refresh { background-color: #f44336; color: white; }
+    .btn-redo { background-color: #2196F3; color: white; }
+    .btn-export { background-color: #4CAF50; color: white; }
+    .btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+    .export-popup {
+      display: none;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      width: 80%;
+      max-width: 500px;
+      z-index: 1000;
+      font-family: 'Lato', sans-serif;
+    }
+    .popup-header {
+      font-size: 1.2rem;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+    .popup-content {
+      margin-bottom: 20px;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+    .popup-line {
+      margin: 8px 0;
+      font-size: 1rem;
+    }
+    .popup-buttons {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .popup-copy-btn {
+      padding: 8px 16px;
+      background-color: #2196F3;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background-color 0.3s;
+    }
+    .popup-close-btn {
+      padding: 8px 16px;
+      background-color: #f44336;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background-color 0.3s;
+    }
+    .popup-copy-btn:hover,
+    .popup-close-btn:hover {
+      background-color: #0b7dda;
+    }
+    @media (max-width: 500px) {
+      .claim-container {
+        max-width: 95vw;
+        padding: 18px 10px;
+        margin: 150px auto 0 2vw;
+      }
+      
+      .claim-row {
+        font-size: 0.9rem;
+        padding-left: 10px;
+      }
+      .claim-label {
+        min-width: 140px;
+        font-size: 0.9rem;
+      }
+      .claim-title {
+        font-size: 1.2rem;
+      }
+      .export-popup {
+        width: 90%;
+      }
+      .search-box {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        top: 85px;
+      }
+      .search-dropdown {
+        left: 0;
+        right: auto;
+        width: 65vw;
+      }
+    }
+
+    .user-info-box {
+      position: absolute;
+      top: 18px;
+      right: 30px;
+      left: auto;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      z-index: 20;
+      background: transparent;
+      transition: background 0.2s;
+    }
+
+    .user-info-input {
+      padding: 6px 10px;
+      border: 1px solid #22a6b3;
+      border-radius: 8px;
+      font-size: 1rem;
+      width: 120px;
+    }
+
+    .user-info-save-btn {
+      padding: 6px 14px;
+      background: #22a6b3;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .user-info-save-btn:hover {
+      background: #168491;
+    }
+
+    /* Mobile: Hide fields, show menu button */
+    @media (max-width: 500px) {
+      .user-info-box {
+        right: 5vw;
+        top: 10px;
+        left: auto;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+        background: transparent;
+      }
+      .user-info-input,
+      .user-info-save-btn {
+        display: none;
+      }
+      .user-info-box.menu-open .user-info-input,
+      .user-info-box.menu-open .user-info-save-btn {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .user-info-menu-btn {
+        display: block;
+        background: #22a6b3;
+        color: #fff;
+        border: none;
+        border-radius: 50%;
+        width: 38px;
+        height: 38px;
+        font-size: 1.2rem;
+        cursor: pointer;
+        margin-bottom: 4px;
+      }
+    }
+    @media (min-width: 501px) {
+      .user-info-menu-btn {
+        display: none !important;
+      }
+    }
+
+    .fax-number {
+      position: absolute;
+      top: 20px;                
+      left: 30px;              /* stays top-right on desktop */
+      font-size: 1rem;
+      color: #333;
+      font-weight: 600;
+      background: #ffffffd9;    /* slight transparency */
+      padding: 10px 14px;       /* 👈 internal padding */
+      border-radius: 12px;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+      z-index: 25;
+      cursor: default;
+      user-select: none;
+      transition: all 0.2s ease;
+    }
+
+    .fax-copy {
+      color: #22a6b3;
+      cursor: pointer;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+
+    .fax-copy:hover {
+      text-decoration: underline;
+    }
+
+    /* Mobile view: top center */
+    @media (max-width: 500px) {
+      .fax-number {
+        top: 14px;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        text-align: center;
+        font-size: 0.95rem;
+        padding: 10px 22px;           /* balanced padding for mobile */
+      }
+    }
+    .copy-tooltip {
+      visibility: hidden;
+      opacity: 0;
+      margin-left: 8px;
+      background-color: #22a6b3;
+      color: #fff;
+      text-align: center;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.85rem;
+      transition: opacity 0.3s ease;
+      position: relative;
+      top: -2px;
+      user-select: none;
+    }
+
+    .copy-tooltip.show {
+      visibility: visible;
+      opacity: 1;
+    }
+
+
+  </style>
+</head>
+<body>
+
+  <div class="fax-number" id="faxNumber">
+    Fax Number: 
+    <span class="fax-copy" id="faxCopy">832 500 8683</span>
+    <span class="copy-tooltip" id="faxTooltip">Copied!</span>
+  </div>
+
+
+  <div class="user-info-box" id="userInfoBox">
+    <button class="user-info-menu-btn" id="userInfoMenuBtn" title="User Info">
+      <i class="fas fa-user"></i>
+    </button>
+    <input type="text" id="userName" class="user-info-input" placeholder="Enter Name" />
+    <input type="text" id="userDate" class="user-info-input" placeholder="MM.DD.YYYY" />
+    <button id="userInfoSaveBtn" class="user-info-save-btn">OK</button>
+  </div>
+
+  <div class="search-box">
+    <button class="btn-search" tabindex="-1"><i class="fas fa-search"></i></button>
+    <input type="text" class="input-search" id="searchInput" placeholder="Type to Search..." autocomplete="off">
+    <div class="search-dropdown" id="searchDropdown"></div>
+  </div>
+
+  <div class="claim-container" id="claimContainer">
+  </div>
+
+  <div class="export-popup" id="exportPopup">
+    <div class="popup-header">Exported Data</div>
+    <div class="popup-content" id="exportContent"></div>
+    <div class="popup-buttons">
+      <button class="popup-copy-btn" id="popupCopyBtn" onclick="copyToClipboard()">Copy</button>
+      <span class="copy-tooltip" id="copyTooltip">Copied!</span>
+      <button class="popup-close-btn" onclick="closePopup()">Close</button>
+    </div>
+  </div>
+
+  <script>
+      // Copy fax number on click
+      document.getElementById('faxCopy').addEventListener('click', function () {
+        const number = this.textContent.trim();
+        navigator.clipboard.writeText(number).then(() => {
+          const tooltip = document.getElementById('faxTooltip');
+          tooltip.classList.add('show');
+          setTimeout(() => tooltip.classList.remove('show'), 1500);
+        });
+      });
+
+
+    const templates = [
+      {
+        key: "processed_claim",
+        heading: "********** Processed claim **********",
+        note: "",
+        fields: [
+          {id:"receivedDate", label:"RECEIVED DATE", type:"date"},
+          {id:"processedDate", label:"PROCESSED DATE", type:"date"},
+          {id:"allowedAmt", label:"ALLOWED AMT", type:"money"},
+          {id:"paidAmt", label:"PAID AMT", type:"money"},
+          {id:"ptShare", label:"PT SHARE", type:"money"},
+          {id:"coPay", label:"CO PAY", type:"money"},
+          {id:"coIns", label:"CO INS", type:"money"},
+          {id:"deductibleAmt", label:"DEDUCTIBLE AMT", type:"money"},
+          {id:"submissionDiscount", label:"Submission discount", type:"money"},
+          {id:"ckNumber", label:"CK#", type:"text"},
+          {id:"eftNumber", label:"EFT#", type:"text"},
+          {id:"vccNumber", label:"VCC#", type:"text"},
+          {id:"bulkAmt", label:"BULK AMT", type:"money"},
+          {id:"singlePayment", label:"SINGLE PAYMENT", type:"toggle"},
+          {id:"issuedDate", label:"ISSUED DATE", type:"date"},
+          {id:"cashedDate", label:"CASHED/CLEARED DATE", type:"date"},
+          {id:"ckAddress", label:"CK SENT ADDRESS", type:"text"},
+          {id:"claimNo", label:"CLAIM NO", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "denied_claim",
+        heading: "********** DENIED CLAIM **********",
+        note: "",
+        fields: [
+          {id:"receivedDate", label:"Received date", type:"date"},
+          {id:"deniedDate", label:"Denied date", type:"date"},
+          {id:"deniedReason", label:"Denied reason", type:"text"},
+          {id:"mailingAddressTo", label:"Mailing Address To", type:"dropdown", dropdownOptions:["Corrected","Appeal","Reconsideration"]},
+          {id:"payerId", label:"Payer id", type:"text"},
+          {id:"faxNo", label:"fax no", type:"text"},
+          {id:"attention", label:"Attention", type:"text"},
+          {id:"tfl", label:"TFL", type:"text"},
+          {id:"claimNo", label:"Claim no", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "rejected_claim",
+        heading: "************* Rejected claim ******************",
+        note: "",
+        fields: [
+          {id:"receivedDate", label:"Received date", type:"date"},
+          {id:"rejectedDate", label:"Rejected date", type:"date"},
+          {id:"rejectedReason", label:"Rejected reason", type:"text"},
+          {id:"effectiveDate", label:"Effective date", type:"date"},
+          {id:"termedDate", label:"Termed date", type:"date"},
+          {id:"mailingAddress", label:"Mailing Address", type:"text"},
+          {id:"payerId", label:"Payer id", type:"text"},
+          {id:"faxNo", label:"fax no", type:"text"},
+          {id:"attention", label:"Attention", type:"text"},
+          {id:"tfl", label:"TFL", type:"text"},
+          {id:"docId", label:"Doc id", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "no_claim_on_file",
+        heading: "********** No claim on file **********",
+        note: "NOTE: No claim on file for this DOS.\n\nWe have to resubmit the claim to correct mailing address mentioned below",
+        fields: [
+          {id:"mailingAddress", label:"Mailing address", type:"text"},
+          {id:"payerId", label:"Payer id", type:"text"},
+          {id:"faxNo", label:"fax no", type:"text"},
+          {id:"attention", label:"Attention", type:"text"},
+          {id:"tfl", label:"TFL", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "still_in_process",
+        heading: "********** Still in process **********",
+        note: "NOTE: As Per the rep this is still in process. It will take 30 business days to process from the received date",
+        fields: [
+          {id:"receivedDate", label:"Received date", type:"date"},
+          {id:"claimNo", label:"CLAIM NO", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "been_back_for_reprocess",
+        heading: "********** Been Back For Re-process **********",
+        note: "NOTE: As per the rep the claim was send back for re-process it will be take 10-15 days from the today date",
+        fields: [
+          {id:"receivedDate", label:"Received date", type:"date"},
+          {id:"ticketNo", label:"Ticket NO", type:"text"},
+          {id:"claimNo", label:"CLAIM NO", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "terminated",
+        heading: "********** TERMINATED **********",
+        note: "NOTE: PATIENT PLAN IS TERMINATED FOR THE DOS",
+        fields: [
+          {id:"effectiveDate", label:"EFFECTIVE DATE", type:"date"},
+          {id:"terminationDate", label:"TERMINATION DATE", type:"date"},
+          {id:"planName", label:"PLAN NAME", type:"text"},
+          {id:"claimNo", label:"Claim no", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "applied_towards_deductible",
+        heading: "********** APPLIED TOWARDS DEDUCTIBLE **********",
+        note: "NOTE: APPLIED TOWARDS DEDUCTIBLE\n\nTHIS IS IN NETWORK DEDUCTIBLE",
+        fields: [
+          {id:"receivedDate", label:"RECEIVED DATE", type:"date"},
+          {id:"processedDate", label:"PROCESSED DATE", type:"date"},
+          {id:"allowedAmt", label:"ALLOWED AMT", type:"money"},
+          {id:"deductibleAmt", label:"Deductible AMT", type:"money"},
+          {id:"annualDeductibleAmt", label:"Annual Deductible AMT", type:"money"},
+          {id:"metAmt", label:"Met AMT", type:"money"},
+          {id:"claimNo", label:"Claim No", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "update_cob",
+        heading: "********** UPDATE COORDINATION OF BENEFITS **********",
+        note: "NOTE: AS PER THE  REP THEY SAID THIS PATIENT HAS TO UPDATE COORDINATION OF BENEFITS.. AND THERE IS NO UPDATE AVAIABLE FROM THE PATIENT AFTER SENDING THE LETTER..",
+        fields: [
+          {id:"receivedDate", label:"Received date", type:"date"},
+          {id:"lastUpdateCOB", label:"Last update for the COB", type:"date"},
+          {id:"sendLetterOn", label:"Send letter on", type:"date"},
+          {id:"claimNo", label:"Claim no", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "claim_applied_towards_copay",
+        heading: "********** Claim applied towards CO-PAY **********",
+        note: "NOTE: This claim was denied because CO-PAY.\nClaim applied towards CO-PAY",
+        fields: [
+          {id:"receivedDate", label:"Received date", type:"date"},
+          {id:"deniedDate", label:"Denied date", type:"date"},
+          {id:"allowedAmt", label:"Allowed AMT", type:"money"},
+          {id:"coPay", label:"CO-PAY", type:"money"},
+          {id:"claimNo", label:"Claim no", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "aarp",
+        heading: "********** AARP **********",
+        note: "",
+        fields: [
+          {id:"receivedDate", label:"RECEIVED DATE", type:"date"},
+          {id:"processedDate", label:"PROCESSED DATE", type:"date"},
+          {id:"allowedAmt", label:"ALLOWED AMT", type:"money"},
+          {id:"paidAmt", label:"PAID AMT", type:"money"},
+          {id:"eftNumber", label:"EFT:#", type:"text"},
+          {id:"issuedDate", label:"ISSUED DATE", type:"date"},
+          {id:"clearedDate", label:"CLEARED DATE", type:"date"},
+          {id:"bulkAmt", label:"BULK AMT", type:"money"},
+          {id:"claimNo", label:"CLAIM NO", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "medicare_format",
+        heading: "********** medicare Process format **********",
+        note: "",
+        fields: [
+          {id:"receivedDate", label:"RECEIVED DATE", type:"date"},
+          {id:"processedDate", label:"PROCESSED DATE", type:"date"},
+          {id:"allowedAmt", label:"ALLOWED AMT", type:"money"},
+          {id:"paidAmt", label:"PAID AMT", type:"money"},
+          {id:"ckNumber", label:"CK#", type:"text"},
+          {id:"claimNo", label:"CLAIM NO", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "denied_claim_medicare",
+        heading: "**********  MEDICARE DENIED CLAIM **********",
+        note: "",
+        fields: [
+          {id:"receivedDate", label:"Received date", type:"date"},
+          {id:"deniedDate", label:"Denied date", type:"date"},
+          {id:"deniedReason", label:"Denied reason", type:"text"},
+          {id:"noPayCk", label:"No pay ck", type:"text"},
+          {id:"claimNo", label:"Claim no", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "rejected_claim_medicare",
+        heading: "********** Medicare Rejected claim **********",
+        note: "",
+        fields: [
+          {id:"receivedDate", label:"Received date", type:"date"},
+          {id:"rejectedDate", label:"Rejected date", type:"date"},
+          {id:"rejectedReason", label:"Rejected reason", type:"text"},
+          {id:"noPayCk", label:"No pay ck", type:"text"},
+          {id:"claimNo", label:"Claim no", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "line_wise",
+        heading: "********** Line wise **********",
+        note: "Line wise payment details",
+        fields: [
+          {id:"lineItem", label:"line item", type:"text"},
+          {id:"procedureCode", label:"procedure code[CPT]", type:"text"},
+          {id:"allowedAmt", label:"allowed amt", type:"money"},
+          {id:"paidAmt", label:"paid amt", type:"money"},
+          {id:"coPay", label:"Co pay", type:"money"},
+          {id:"coIns", label:"Co ins", type:"money"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "eligibility",
+        heading: "********** ELIGIBILITY **********",
+        note: "",
+        fields: [
+          {id:"planName", label:"PLAN NAME", type:"text"},
+          {id:"memberId", label:"Member Id", type:"text"},
+          {id:"groupNo", label:"GROUP NO", type:"text"},
+          {id:"effectiveDate", label:"EFFECTIVE DATE", type:"date"},
+          {id:"terminationDate", label:"TERMINATION DATE", type:"date"},
+          {id:"mailingAddress", label:"MAILING ADDRESS", type:"text"},
+          {id:"payerId", label:"PAYER ID", type:"text"},
+          {id:"faxNo", label:"FAX NO", type:"text"},
+          {id:"attention", label:"ATTENTION", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "copay_assistance",
+        heading: "********** COPAY ASSISTANCE **********",
+        note: "",
+        fields: [
+          {id:"patientDebitCardNo", label:"Patient debit card no", type:"text"},
+          {id:"paidAmt", label:"Paid amt $", type:"money"},
+          {id:"dateLoadedOn", label:"Date loaded on", type:"date"},
+          {id:"loadedToDebitCardOn", label:"loaded to the debit card on", type:"date"},
+          {id:"exp", label:"Exp", type:"date"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      },
+      {
+        key: "provider_is_different",
+        heading: " ********** PROVIDER IS DIFFERENT **********",
+        note: "NOTE: AS PER THE REP THEY SAID FOR THIS PATIENT THE RENDERING PROVIDER IS DIFFERENT BUT NOT (KAROMIBAL MEJIA M.D) AND TAX ID IS SAME FOR THIS PATIENT......\n\nSO We have to resubmit the claim to correct mailing address mentioned",
+        fields: [
+          {id:"mailingAddress", label:"Mailing address", type:"text"},
+          {id:"payerId", label:"Payer id", type:"text"},
+          {id:"faxNo", label:"fax no", type:"text"},
+          {id:"attention", label:"Attention", type:"text"},
+          {id:"tfl", label:"TFL", type:"text"},
+          {id:"refNo", label:"REF NO", type:"text"}
+        ]
+      }
+    ];
+
+      let userName = '';
+      let userDate = '';
+
+      let selectedTemplate = templates[0];
+      let formData = {};
+      let savedData = {};
+
+      const searchInput = document.getElementById('searchInput');
+      const searchDropdown = document.getElementById('searchDropdown');
+      let dropdownActive = false;
+      let dropdownIndex = 0;
+
+      function renderDropdown() {
+        const val = searchInput.value.trim().toLowerCase();
+        const filtered = templates.filter(t =>
+          t.heading.toLowerCase().includes(val) ||
+          (t.note && t.note.toLowerCase().includes(val))
+        );
+        searchDropdown.innerHTML = '';
+        filtered.forEach((t, i) => {
+          const div = document.createElement('div');
+          div.className = 'search-dropdown-item' + (i === dropdownIndex ? ' selected' : '');
+          div.textContent = t.heading.replace(/[`~*._-]+/g, '').trim();
+          div.addEventListener('mousedown', () => {
+            selectTemplate(t.key);
+            searchDropdown.classList.remove('active');
+          });
+          searchDropdown.appendChild(div);
+        });
+        searchDropdown.classList.toggle('active', filtered.length > 0);
+      }
+
+      searchInput.addEventListener('input', () => {
+        dropdownIndex = 0;
+        renderDropdown();
+      });
+      searchInput.addEventListener('focus', () => {
+        renderDropdown();
+      });
+      searchInput.addEventListener('blur', () => {
+        setTimeout(() => searchDropdown.classList.remove('active'), 150);
+      });
+      searchInput.addEventListener('keydown', (e) => {
+        const items = searchDropdown.querySelectorAll('.search-dropdown-item');
+        if (!items.length) return;
+        if (e.key === 'ArrowDown') {
+          dropdownIndex = (dropdownIndex + 1) % items.length;
+          renderDropdown();
+          e.preventDefault();
+        } else if (e.key === 'ArrowUp') {
+          dropdownIndex = (dropdownIndex - 1 + items.length) % items.length;
+          renderDropdown();
+          e.preventDefault();
+        } else if (e.key === 'Enter') {
+          items[dropdownIndex].click();
+          e.preventDefault();
+        }
+      });
+
+      function selectTemplate(key) {
+        selectedTemplate = templates.find(t => t.key === key) || templates[0];
+        formData = {};
+        renderForm();
+      }
+
+      function renderForm() {
+        const container = document.getElementById('claimContainer');
+        container.innerHTML = '';
+
+        const title = document.createElement('div');
+        title.className = 'claim-title';
+        title.textContent = selectedTemplate.heading;
+        container.appendChild(title);
+
+        container.appendChild(document.createElement('div'));
+        container.appendChild(document.createElement('div'));
+
+        if (selectedTemplate.note) {
+          const note = document.createElement('div');
+          note.className = 'claim-note';
+          note.textContent = selectedTemplate.note;
+          container.appendChild(note);
+        }
+
+        const form = document.createElement('form');
+        form.className = 'claim-form';
+        selectedTemplate.fields.forEach(field => {
+          const row = document.createElement('div');
+          row.className = 'claim-row';
+
+          const label = document.createElement('span');
+          label.className = 'claim-label';
+          label.textContent = field.label + (field.type === 'money' ? ':$' : field.type === 'date' ? ':' : field.type === 'dropdown' ? ':' : '');
+          row.appendChild(label);
+
+          if (field.type === 'toggle') {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'toggle-switch-btn';
+            btn.id = 'singlePaymentToggleBtn';
+            btn.setAttribute('aria-label', 'Toggle Single Payment');
+            btn.tabIndex = 0;
+            const span = document.createElement('span');
+            span.className = 'toggle-switch';
+            span.id = 'singlePaymentToggle';
+            span.setAttribute('aria-checked', 'false');
+            span.setAttribute('role', 'switch');
+            btn.appendChild(span);
+            row.appendChild(btn);
+          } else if (field.type === 'dropdown') {
+            const select = document.createElement('select');
+            select.className = 'claim-select';
+            select.id = field.id + '_dropdown';
+            field.dropdownOptions.forEach(opt => {
+              const option = document.createElement('option');
+              option.value = opt;
+              option.textContent = opt;
+              select.appendChild(option);
+            });
+            select.addEventListener('change', () => {
+              formData[field.id + '_dropdown'] = select.value;
+            });
+            row.appendChild(select);
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'claim-input';
+            input.id = field.id;
+            input.placeholder = "Enter address";
+            input.addEventListener('input', () => {
+              formData[field.id] = input.value;
+            });
+            row.appendChild(input);
+          } else {
+            const input = document.createElement('input');
+            input.className = 'claim-input';
+            input.id = field.id;
+            if (field.type === 'date') {
+              input.type = 'text';
+              input.placeholder = "MM-DD-YYYY";
+              input.addEventListener('input', function() { formatDate(this); formData[field.id] = this.value; });
+            } else if (field.type === 'money') {
+              input.type = 'text';
+              input.placeholder = "0.00";
+              input.addEventListener('input', function() { formData[field.id] = this.value; });
+            } else {
+              input.type = 'text';
+              input.placeholder = field.label;
+              input.addEventListener('input', function() { formData[field.id] = this.value; });
+            }
+            row.appendChild(input);
+          }
+          form.appendChild(row);
+        });
+
+        container.appendChild(form);
+
+        const btnGroup = document.createElement('div');
+        btnGroup.className = 'button-group';
+        btnGroup.innerHTML = `
+          <button class="btn btn-refresh" type="button" onclick="refreshForm()">Refresh</button>
+          <button class="btn btn-redo" type="button" onclick="redoForm()">Redo</button>
+          <button class="btn btn-export" type="button" onclick="exportData()">Export</button>
+        `;
+        container.appendChild(btnGroup);
+
+        const toggleBtn = document.getElementById('singlePaymentToggleBtn');
+        const toggle = document.getElementById('singlePaymentToggle');
+        if (toggleBtn && toggle) {
+          let isSinglePaymentYes = false;
+          function setToggleState(state) {
+            isSinglePaymentYes = state;
+            toggle.classList.toggle('toggle-on', isSinglePaymentYes);
+            toggle.setAttribute('aria-checked', isSinglePaymentYes ? 'true' : 'false');
+            formData['singlePayment'] = isSinglePaymentYes ? 'Yes' : '';
+          }
+          toggleBtn.addEventListener('click', () => setToggleState(!isSinglePaymentYes));
+          toggleBtn.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+              e.preventDefault();
+              setToggleState(!isSinglePaymentYes);
+            }
+          });
+          setToggleState(false);
+        }
+      }
+
+      function formatDate(input) {
+        let value = input.value.replace(/\D/g, '');
+        if (value.length > 8) value = value.slice(0, 8);
+        if (value.length >= 5) {
+          input.value = value.slice(0,2) + '-' + value.slice(2,4) + '-' + value.slice(4,8);
+        } else if (value.length >= 3) {
+          input.value = value.slice(0,2) + '-' + value.slice(2,4);
+        } else if (value.length > 0) {
+          input.value = value;
+        } else {
+          input.value = '';
+        }
+      }
+
+      function refreshForm() {
+        formData = {};
+        renderForm();
+      }
+      function redoForm() {
+        formData = {...savedData};
+        renderForm();
+        setTimeout(() => {
+          Object.keys(formData).forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = formData[id];
+            if (id.endsWith('_dropdown')) {
+              const sel = document.getElementById(id);
+              if (sel) sel.value = formData[id];
+            }
+          });
+          if (formData['singlePayment'] === 'Yes') {
+            const toggleBtn = document.getElementById('singlePaymentToggleBtn');
+            if (toggleBtn) toggleBtn.click();
+          }
+        }, 50);
+      }
+
+      function exportData() {
+        savedData = {...formData};
+        const content = document.getElementById('exportContent');
+        content.innerHTML = '';
+
+        const heading = document.createElement('div');
+        heading.className = 'popup-line';
+        heading.style.fontWeight = 'bold';
+        heading.style.textAlign = 'center';
+        heading.textContent = selectedTemplate.heading;
+        content.appendChild(heading);
+        content.appendChild(document.createElement('div'));
+        content.appendChild(document.createElement('div'));
+
+        if (selectedTemplate.note) {
+          const note = document.createElement('div');
+          note.className = 'popup-line';
+          note.style.color = '#b23c17';
+          note.textContent = selectedTemplate.note;
+          content.appendChild(note);
+        }
+
+        selectedTemplate.fields.forEach((field, idx) => {
+          let value = formData[field.id] || '';
+          if (field.type === 'toggle') {
+            if (formData['singlePayment'] === 'Yes') {
+              const nextField = selectedTemplate.fields[idx+1];
+              if (nextField && nextField.id === 'issuedDate') {
+                const div = document.createElement('div');
+                div.className = 'popup-line';
+                div.textContent = 'SINGLE PAYMENT: Yes';
+                content.appendChild(div);
+              }
+            }
+          } else if (field.type === 'dropdown') {
+            const dropdownVal = formData[field.id + '_dropdown'] || field.dropdownOptions[0];
+            if (value.trim()) {
+              const div = document.createElement('div');
+              div.className = 'popup-line';
+              div.textContent = `Mailing Address To ${dropdownVal}: ${value}`;
+              content.appendChild(div);
+            }
+          } else if (value.trim()) {
+            const div = document.createElement('div');
+            div.className = 'popup-line';
+            let label = field.label.replace(/:$/, '');
+            if (field.type === 'money') {
+              value = value.startsWith('$') ? value : ('$' + value);
+            }
+            div.textContent = `${label}: ${value}`;
+            content.appendChild(div);
+          }
+        });
+
+        if (userName && userDate) {
+          const byDiv = document.createElement('div');
+          byDiv.className = 'popup-line';
+          byDiv.style.marginTop = '18px';
+          byDiv.textContent = `BY...:${userName} ${userDate}`;
+          content.appendChild(byDiv);
+        }
+
+        document.getElementById('exportPopup').style.display = 'block';
+      }
+
+      window.closePopup = function() {
+        document.getElementById('exportPopup').style.display = 'none';
+      }
+
+      window.copyToClipboard = function() {
+        let exportText = '';
+        exportText += selectedTemplate.heading + '\n\n\n';
+
+        if (selectedTemplate.note) {
+          exportText += selectedTemplate.note + '\n\n';
+        }
+
+        let fieldLines = [];
+        selectedTemplate.fields.forEach((field, idx) => {
+          let value = formData[field.id] || '';
+          if (field.type === 'toggle') {
+            if (formData['singlePayment'] === 'Yes') {
+              const nextField = selectedTemplate.fields[idx+1];
+              if (nextField && nextField.id === 'issuedDate') {
+                fieldLines.push('SINGLE PAYMENT: Yes');
+              }
+            }
+          } else if (field.type === 'dropdown') {
+            const dropdownVal = formData[field.id + '_dropdown'] || field.dropdownOptions[0];
+            if (value.trim()) {
+              fieldLines.push(`Mailing Address To ${dropdownVal}: ${value}`);
+            }
+          } else if (value.trim()) {
+            let label = field.label.replace(/:$/, '');
+            if (field.type === 'money') {
+              value = value.startsWith('$') ? value : ('$' + value);
+            }
+            fieldLines.push(`${label}: ${value}`);
+          }
+        });
+
+        if (userName && userDate) {
+          let lastRefNoIdx = -1;
+          for (let i = fieldLines.length - 1; i >= 0; i--) {
+            if (fieldLines[i].startsWith('REF NO:')) {
+              lastRefNoIdx = i;
+              break;
+            }
+          }
+          if (lastRefNoIdx !== -1) {
+            fieldLines.splice(lastRefNoIdx, 0, '');
+            fieldLines.splice(lastRefNoIdx + 2, 0, `BY...:${userName} ${userDate}`);
+          } else {
+            fieldLines.push(`BY...:${userName} ${userDate}`);
+          }
+        }
+
+        exportText += fieldLines.join('\n') + '\n';
+
+        navigator.clipboard.writeText(exportText).then(() => {
+        const tooltip = document.getElementById('copyTooltip');
+        tooltip.classList.add('show');
+        setTimeout(() => tooltip.classList.remove('show'), 1500);
+        }).catch(err => {
+          console.error('Failed to copy: ', err);
+          alert('Failed to copy!');
+        });
+      }
+
+      const userNameInput = document.getElementById('userName');
+      const userDateInput = document.getElementById('userDate');
+      const userInfoSaveBtn = document.getElementById('userInfoSaveBtn');
+
+      function setTodayDate() {
+        const today = new Date();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        const yyyy = today.getFullYear();
+        return `${mm}.${dd}.${yyyy}`;
+      }
+
+      const savedName = localStorage.getItem('claimUserName');
+      const savedDate = localStorage.getItem('claimUserDate');
+
+      if (savedName) {
+        userName = savedName;
+        userNameInput.value = savedName;
+      }
+      if (savedDate) {
+        userDate = savedDate;
+        userDateInput.value = savedDate;
+      } else {
+        userDateInput.value = setTodayDate();
+      }
+
+      userInfoSaveBtn.onclick = function() {
+        userName = userNameInput.value.trim();
+        userDate = userDateInput.value.trim();
+        if (!userName) {
+          alert('Please enter your name.');
+          userNameInput.focus();
+          return;
+        }
+        if (!/^\d{2}\.\d{2}\.\d{4}$/.test(userDate)) {
+          alert('Please enter date as MM.DD.YYYY');
+          userDateInput.focus();
+          return;
+        }
+        localStorage.setItem('claimUserName', userName);
+        localStorage.setItem('claimUserDate', userDate);
+
+        userInfoSaveBtn.textContent = "Saved!";
+        setTimeout(() => userInfoSaveBtn.textContent = "OK", 1200);
+      };
+
+      const userInfoBox = document.getElementById('userInfoBox');
+      const userInfoMenuBtn = document.getElementById('userInfoMenuBtn');
+      if (userInfoMenuBtn) {
+        userInfoMenuBtn.onclick = function(e) {
+          e.stopPropagation();
+          userInfoBox.classList.toggle('menu-open');
+        };
+        document.body.addEventListener('click', function(e) {
+          if (window.innerWidth <= 500) {
+            userInfoBox.classList.remove('menu-open');
+          }
+        });
+        userInfoBox.addEventListener('click', function(e) {
+          e.stopPropagation();
+        });
+      }
+
+      userDateInput.value = setTodayDate();
+
+      userInfoSaveBtn.onclick = function() {
+        userName = userNameInput.value.trim();
+        userDate = userDateInput.value.trim();
+        if (!userName) {
+          alert('Please enter your name.');
+          userNameInput.focus();
+          return;
+        }
+        if (!/^\d{2}\.\d{2}\.\d{4}$/.test(userDate)) {
+          alert('Please enter date as MM.DD.YYYY');
+          userDateInput.focus();
+          return;
+        }
+        localStorage.setItem('claimUserName', userName);
+        localStorage.setItem('claimUserDate', userDate);
+
+        userInfoSaveBtn.textContent = "Saved!";
+        setTimeout(() => userInfoSaveBtn.textContent = "OK", 1200);
+      };
+
+      renderForm();
+
+    </script>
+  </body>
+  </html>
